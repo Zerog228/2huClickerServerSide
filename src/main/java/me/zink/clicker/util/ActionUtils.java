@@ -5,6 +5,7 @@ import me.zink.clicker.model.EAction;
 import me.zink.clicker.model.User;
 import me.zink.clicker.repo.UserRepository;
 import me.zink.clicker.security.service.UserDetailsImpl;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.*;
 
@@ -20,6 +21,8 @@ public class ActionUtils {
      * This value defines maximum acceptable amount of time inconsistency with timestamp
      * */
     private static final long MAX_TIME_DIFF_MILLS = 3000;
+
+    private static final int MAX_CPS = 25;
 
     /**
      * This method
@@ -53,6 +56,7 @@ public class ActionUtils {
         Map<Integer, List<UpgradeAction>> upgradeMap = mapUpgrades(userDetails.getActions());
 
         int clicks_made = 0;
+        long last_time = registration.getServerTimestamp();
         for(; info.location_level < userDetails.getLocation_level() - 1; info.addLocationLevel()){
             if(info.location_level < mobs.size()){
                 //Mob hp
@@ -80,8 +84,21 @@ public class ActionUtils {
                 //General idea is creating timestamps every boss kill and saving amount of clicks required
                 //Because we already know time between those actions we will be able to calculate amount of clicks per second
                 if(info.location_level % MobUtils.getLOCATION_LEVELS_PER_BOSS() == 0){
-                    info.addClicks(info.location_level, clicks_made);
+                    long current_time = 0;
+                    for (Action action : userDetails.getActions()){
+                        if (action.getAction() == EAction.KILL_BOSS && action.getLocation() == info.location_level){
+                            current_time = action.getServerTimestamp();
+                        }
+                    }
+
+                    double cps = (double) clicks_made / (current_time - last_time) / 1000;
+
+                    if (cps > MAX_CPS){
+                        report.addCheatRate(info.location_level, CheatReport.CheatType.CLICKER, "Auto detected (Between bosses)!");
+                    }
+
                     clicks_made = 0;
+                    last_time = current_time;
                 }
 
             }else{
@@ -140,14 +157,8 @@ public class ActionUtils {
                 report.addCheatRate(action.getLocation(), CheatReport.CheatType.TIMESTAMP_ORDER, "Incorrect boss timestamp on action "+action.getInfo()+"! Expected %"+MobUtils.getLOCATION_LEVELS_PER_BOSS()+", got: "+action.getLocation());
             }
 
-            //TODO Auto-clicker detection
-            //20 мобов между боссами + сам босс. Кол-во хп / урон = кол-во кликов. Время между боссами известно так что можно узнать количество кликов в секунду
-
             checked_amount++;
         }
-    }
-    private static void validateTimestamps(CheatReport report, UserDetailsImpl userDetails, PlayerInfo info, long timeDiff){
-        validateTimestamps(report, userDetails.getUser(), info, timeDiff);
     }
 
     private static Map<Integer, List<UpgradeAction>> mapUpgrades(List<Action> actions){
@@ -177,14 +188,6 @@ public class ActionUtils {
      * */
     public static long calcSTime(long serverBase, long clientBase, long clientCurrent){
         return Math.max(Math.min(serverBase + clientCurrent - clientBase, System.currentTimeMillis()), serverBase);
-    }
-
-    /**
-     * Calculate time between killing first 7 bosses.
-     * Useful for discovering auto-clickers
-     * */
-    public static List<Float> calcTimeBetweenBosses(PlayerInfo info){
-        return null; //TODO
     }
 
     /**

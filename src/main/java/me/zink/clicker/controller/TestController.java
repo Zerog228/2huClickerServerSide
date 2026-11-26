@@ -1,8 +1,9 @@
 package me.zink.clicker.controller;
 
 import jakarta.validation.Valid;
+import me.zink.clicker.model.User;
+import me.zink.clicker.payload.request.UserRequest;
 import me.zink.clicker.payload.request.GetCheatInfoRequest;
-import me.zink.clicker.payload.request.LoginRequest;
 import me.zink.clicker.repo.ActionRepository;
 import me.zink.clicker.repo.UserRepository;
 import me.zink.clicker.security.service.UserDetailsImpl;
@@ -54,5 +55,18 @@ public class TestController {
     @PreAuthorize("hasRole('ADMIN')")
     public String adminAccess() {
         return "Admin Board.";
+    }
+
+    @GetMapping("/admin/reset_password")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> adminDeleteUser(@Valid @RequestBody UserRequest request) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        User user = repo.getReferenceById(request.getPlayerID());
+        if (user != null){
+            repo.delete(user);
+            return ResponseEntity.ok("Deleted successfully");
+        }else{
+            return ResponseEntity.notFound().build();
+        }
     }
 }

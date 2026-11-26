@@ -51,7 +51,6 @@ public class AuthController {
         if(loginAttemptService.isBlocked()){
             return ResponseEntity.badRequest().build();
         }
-        System.out.println("Pre-manager");
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
 
