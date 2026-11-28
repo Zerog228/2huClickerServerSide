@@ -91,10 +91,10 @@ public class ActionUtils {
                         }
                     }
 
-                    double cps = (double) clicks_made / (current_time - last_time) / 1000;
+                    double cps = (double) clicks_made / ((double) (current_time - last_time) / 1000);
 
                     if (cps > MAX_CPS){
-                        report.addCheatRate(info.location_level, CheatReport.CheatType.CLICKER, "Auto detected (Between bosses)!");
+                        report.addCheatRate(info.location_level, CheatReport.CheatType.CLICKER, "Auto clicker detected (Between bosses)! CPS: "+cps);
                     }
 
                     clicks_made = 0;
